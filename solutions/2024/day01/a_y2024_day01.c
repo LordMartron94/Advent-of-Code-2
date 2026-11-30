@@ -86,22 +86,43 @@ NexusError *aoc_y2024_day01_solve(const char *input, uint_large length) {
   part2 = 0;
   {
     uint_large count = nexus_data_list_length_get(left);
-    uint_large i;
-    uint_large j;
 
-    for (i = 0; i < count; i++) {
-      uint32 *current_left = (uint32 *)nexus_data_list_at(left, i);
-      uint32  occurrences  = 0;
+    /*
+    The performance property is that the two lists are sorted in the same (ascending) direction.
 
-      for (j = 0; j < count; j++) {
-        uint32 *current_right = (uint32 *)nexus_data_list_at(right, j);
+    Once a non-match is found, there can no longer be matches in the sorted list.
+    There can also not be matched in the window prior to the last occurrence. 
+    */
 
-        if (*current_right == *current_left) {
-          occurrences++;
+    uint32 left_scanned  = 0;
+    uint32 right_scanned = 0;
+
+    uint32 old_left                  = 0; /* There is no 0 in the data; a sentinel would be cleaner but more complex. */
+    uint32 current_right_occurrences = 0;
+    while (left_scanned < count) {
+      uint32 current_left = *(uint32 *)nexus_data_list_at(left, left_scanned);
+      left_scanned++;
+
+      if (old_left != current_left) {
+        /* A new left value enters. So we reset the right occurrences. */
+        old_left                  = current_left;
+        current_right_occurrences = 0;
+      }
+
+      while (right_scanned < count) {
+        uint32 scan_right = *(uint32 *)nexus_data_list_at(right, right_scanned);
+
+        if (current_left == scan_right) {
+          current_right_occurrences++;
+          right_scanned++;
+        } else if (current_left > scan_right) {
+          right_scanned++;
+        } else {
+          break;
         }
       }
 
-      part2 += ((uint64)(*current_left) * occurrences);
+      part2 += (uint64)current_left * current_right_occurrences;
     }
   }
 

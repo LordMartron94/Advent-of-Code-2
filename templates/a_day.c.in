@@ -1,0 +1,13 @@
+#include <nexus.h>
+
+#include "aoc.h"
+
+extern AocSolverFn aoc_y@YEAR@_day@DAY@_solve;
+
+NexusError *aoc_y@YEAR@_day@DAY@_solve(const char *input, uint_large length) {
+  (void)input;
+  (void)length;
+
+  return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_AOC_ERROR_UNIMPLEMENTED,
+                                    "%s", "@YEAR@ day @DAY@ is not implemented yet");
+}

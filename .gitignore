@@ -3,3 +3,13 @@ config.toml
 build/
 
 Advent-of-Code-2.code-workspace
+
+/inputs/
+/.cache/
+/compile_commands.json
+__pycache__/
+.env
+.env.*
+.session
+session.txt
+**/input.txt

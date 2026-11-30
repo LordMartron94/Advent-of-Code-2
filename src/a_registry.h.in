@@ -1,0 +1,16 @@
+#pragma once
+
+#include <nexus.h>
+#include "aoc.h"
+
+typedef struct AocSolution {
+  uint32 year;
+  uint32 day;
+  AocSolverFn *solve;
+} AocSolution;
+
+@aoc_declarations@
+static const AocSolution aoc_solutions[] = {
+@aoc_entries@
+  {0, 0, NULL}
+};

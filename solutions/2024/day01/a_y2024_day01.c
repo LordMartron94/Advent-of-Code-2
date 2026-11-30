@@ -97,7 +97,7 @@ NexusError *aoc_y2024_day01_solve(const char *input, uint_large length) {
     uint32 left_scanned  = 0;
     uint32 right_scanned = 0;
 
-    uint32 old_left                  = 0; /* There is no 0 in the data; a sentinel would be cleaner but more complex. */
+    uint32 old_left                  = 0;
     uint32 current_right_occurrences = 0;
     while (left_scanned < count) {
       uint32 current_left = *(uint32 *)nexus_data_list_at(left, left_scanned);
@@ -107,18 +107,18 @@ NexusError *aoc_y2024_day01_solve(const char *input, uint_large length) {
         /* A new left value enters. So we reset the right occurrences. */
         old_left                  = current_left;
         current_right_occurrences = 0;
-      }
 
-      while (right_scanned < count) {
-        uint32 scan_right = *(uint32 *)nexus_data_list_at(right, right_scanned);
+        while (right_scanned < count) {
+          uint32 scan_right = *(uint32 *)nexus_data_list_at(right, right_scanned);
 
-        if (current_left == scan_right) {
-          current_right_occurrences++;
-          right_scanned++;
-        } else if (current_left > scan_right) {
-          right_scanned++;
-        } else {
-          break;
+          if (current_left == scan_right) {
+            current_right_occurrences++;
+            right_scanned++;
+          } else if (current_left > scan_right) {
+            right_scanned++;
+          } else {
+            break;
+          }
         }
       }
 

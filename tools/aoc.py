@@ -151,7 +151,7 @@ def run_go(year, day, input_file):
 
 
 def go_workspace(directory, working, source_input):
-    """Use checked-out modules without the historical workspace's missing submodules."""
+    """A throwaway workspace for one day, so running it never depends on the editor's go.work."""
     modules = sorted((ROOT / "libs").glob("*/go.mod"))
     modules += [directory / "go.mod"]
     versions = []

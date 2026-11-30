@@ -52,7 +52,8 @@ C wins. An unimplemented C stub therefore does not silently fall back to Go.
 Python and Go failures are command errors and leave the REPL alive. Solvers
 are trusted in-process code: a C solver assertion/crash ends the REPL.
 
-The historical Go runner is retained. The shared Go input accessors accept
-the runner's selected file while preserving their old behavior outside it.
+The standalone Go runner and its helper tooling are removed; the Go day
+programs are unchanged. The shared Go input accessors accept the runner's
+selected file while preserving their old behavior outside it.
 Historical tracked inputs are retained; new downloads are private and ignored.
 No answer submission or puzzle solving is automated.

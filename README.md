@@ -192,12 +192,16 @@ live at `src/YEAR/dayD/` with `main.go` and `go.mod`; it is discovered by
 `list` without recompiling C. C solutions for older years use `solutions/`.
 
 Go is needed only when running Go days. The launcher creates a temporary
-Go workspace containing the selected day's module and available local
-library modules, builds with at most two compiler jobs, then runs the result
-with the original day directory as its working directory. This bypasses the
-old root `go.work`, whose library submodules may not be initialized. The
-current days need only the checked-in `libs/aoc_shared` module. A future day
-that imports another historical library needs that library initialized too.
+Go workspace containing the selected day's module and the local modules under
+`libs/`, builds with at most two compiler jobs, then runs the result with the
+original day directory as its working directory. The runner does not read the
+root `go.work`; that file lets your editor resolve imports, so list a new Go
+day there too. The current days need only the checked-in `libs/aoc_shared`
+module.
+
+The earlier standalone tooling (shell scripts, the Go orchestrator and input
+downloader, the old library submodules and vendored dependencies) was removed
+when this repository became a MergeSource submodule; Git history keeps it.
 
 `aoc_shared` honors `AOC_INPUT_FILE`, set by the runner, for all its input
 accessors, including the old sample-input accessors. Thus the runner selects

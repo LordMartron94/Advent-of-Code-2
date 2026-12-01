@@ -296,7 +296,8 @@ def measure_c(args, directory, source_input):
     iterations = args.iterations or (1 if profile else 0)
     raw = directory / ("allocations.txt" if profile else "native.json")
     command = [str(args.binary), "__profile" if profile else "__bench", str(args.year), str(args.day),
-               "--input=" + str(source_input), "--iterations=" + str(iterations), "--report=" + str(raw)]
+               "--iterations=" + str(iterations), "--report=" + str(raw)]
+    command += ["--example"] if args.example else ["--input=" + str(source_input)]
     symbol = f"aoc_y{args.year}_day{args.day:02}_solve"
     if profile:
         if not shutil.which("valgrind") or not shutil.which("callgrind_annotate"):
@@ -359,7 +360,9 @@ def main():
     parser.add_argument("year")
     parser.add_argument("day")
     parser.add_argument("--lang", choices=["c", "go"], required=True)
-    parser.add_argument("--input", type=Path)
+    input_options = parser.add_mutually_exclusive_group()
+    input_options.add_argument("--input", type=Path)
+    input_options.add_argument("--example", action="store_true")
     parser.add_argument("--iterations", default="0")
     parser.add_argument("--samples", default="9")
     parser.add_argument("--seconds", default="3")
@@ -379,14 +382,17 @@ def main():
         if args.lang == "c" and args.seconds != 3:
             raise ValueError("C profiles use --iterations; --seconds controls Go CPU sampling")
         args.binary = args.binary.resolve(strict=True)
-        source_input = args.input.resolve(strict=True) if args.input else aoc.prepare_input(args.year, args.day)
+        if args.example:
+            source_input = aoc.cache_path(args.year, args.day, example=True).resolve(strict=True)
+        else:
+            source_input = args.input.resolve(strict=True) if args.input else aoc.prepare_input(args.year, args.day)
         if not source_input.is_file() or source_input.stat().st_size > aoc.MAX_INPUT:
             raise ValueError("input must be a regular file no larger than 32 MiB")
         parent = Path(os.environ.get("AOC_MEASUREMENTS_DIR", aoc.ROOT / ".cache/measurements")).resolve()
         parent.mkdir(parents=True, exist_ok=True)
         prefix = f"{args.year}-day{args.day:02}-{args.lang}-{args.action}-"
         directory = Path(tempfile.mkdtemp(prefix=prefix, dir=parent))
-        metadata.update(year=args.year, day=args.day, input=str(source_input),
+        metadata.update(year=args.year, day=args.day, input=str(source_input), example=args.example,
                         input_sha256=hashlib.sha256(source_input.read_bytes()).hexdigest(),
                         binary=str(args.binary), binary_sha256=hashlib.sha256(args.binary.read_bytes()).hexdigest())
         revision = subprocess.run(["git", "-C", str(aoc.ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=False)

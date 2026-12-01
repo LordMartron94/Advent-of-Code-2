@@ -53,6 +53,7 @@ static NexusError *repl_execute(const AParsedCommand *command, void *user_data) 
   boolean                  eof;
   boolean                  listing;
   boolean                  running;
+  boolean                  example = FALSE;
   const char              *cursor;
   NexusStringFormatResult  formatted;
 
@@ -72,6 +73,12 @@ static NexusError *repl_execute(const AParsedCommand *command, void *user_data) 
       language = command->kwargs[index].value;
     } else if ((running || measuring) && nexus_strings_string_equals(command->kwargs[index].key, "input") && command->kwargs[index].value != NULL) {
       input_name = command->kwargs[index].value;
+    } else if ((running || measuring) && nexus_strings_string_equals(command->kwargs[index].key, "example")) {
+      if (command->kwargs[index].value != NULL) {
+        return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_AOC_ERROR_ARGUMENT, "%s", "Example does not take an option value");
+      }
+
+      example = TRUE;
     } else if (worker && nexus_strings_string_equals(command->kwargs[index].key, "iterations") && command->kwargs[index].value != NULL) {
       iteration_name = command->kwargs[index].value;
     } else if (worker && nexus_strings_string_equals(command->kwargs[index].key, "samples") && command->kwargs[index].value != NULL) {
@@ -87,6 +94,10 @@ static NexusError *repl_execute(const AParsedCommand *command, void *user_data) 
 
   if (language != NULL && !nexus_strings_string_equals(language, "c") && !nexus_strings_string_equals(language, "go")) {
     return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_AOC_ERROR_ARGUMENT, "%s", "Language must be c or go");
+  }
+
+  if (example && input_name != NULL) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_AOC_ERROR_ARGUMENT, "%s", "Use either --example or --input, not both");
   }
 
   if (!listing) {
@@ -131,6 +142,20 @@ static NexusError *repl_execute(const AParsedCommand *command, void *user_data) 
     }
   }
 
+  if (example || input_name != NULL) {
+    if (example) {
+      formatted = nexus_strings_string_format_with_truncation(path_buffer, sizeof(path_buffer), AOC_ROOT "/inputs/%u/day%02u_example.txt", year, day);
+    } else {
+      formatted = nexus_strings_string_format_with_truncation(path_buffer, sizeof(path_buffer), "%s", input_name);
+    }
+
+    if (formatted.truncated) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_AOC_ERROR_INPUT, "%s", "Input path is too long");
+    }
+
+    input_name = path_buffer;
+  }
+
   /* The generated registry ends with a sentinel, so it is never empty. */
   for (index = 0; index < NEXUS_ARRAY_SIZE_ELEMENTS(aoc_solutions) && aoc_solutions[index].solve != NULL; ++index) {
     if (listing) {
@@ -166,7 +191,8 @@ static NexusError *repl_execute(const AParsedCommand *command, void *user_data) 
     }
 
     for (index = 0; index < command->kwargs_count; ++index) {
-      if (nexus_strings_string_equals(command->kwargs[index].key, "lang")) {
+      if (nexus_strings_string_equals(command->kwargs[index].key, "lang") || nexus_strings_string_equals(command->kwargs[index].key, "input") ||
+          nexus_strings_string_equals(command->kwargs[index].key, "example")) {
         continue;
       }
 
@@ -178,6 +204,13 @@ static NexusError *repl_execute(const AParsedCommand *command, void *user_data) 
 
       child_arguments[child_count++] = option_names[index];
       child_arguments[child_count++] = command->kwargs[index].value;
+    }
+
+    if (example) {
+      child_arguments[child_count++] = "--example";
+    } else if (input_name != NULL) {
+      child_arguments[child_count++] = "--input";
+      child_arguments[child_count++] = input_name;
     }
 
     child_arguments[child_count] = NULL;
@@ -240,15 +273,13 @@ static NexusError *repl_execute(const AParsedCommand *command, void *user_data) 
   }
 
   if (input_name == NULL) {
-    formatted  = nexus_strings_string_format_with_truncation(path_buffer, sizeof(path_buffer), AOC_ROOT "/inputs/%u/day%02u.txt", year, day);
-    input_name = path_buffer;
-  } else {
-    formatted  = nexus_strings_string_format_with_truncation(path_buffer, sizeof(path_buffer), "%s", input_name);
-    input_name = path_buffer;
-  }
+    formatted = nexus_strings_string_format_with_truncation(path_buffer, sizeof(path_buffer), AOC_ROOT "/inputs/%u/day%02u.txt", year, day);
 
-  if (formatted.truncated) {
-    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_AOC_ERROR_INPUT, "%s", "Input path is too long");
+    if (formatted.truncated) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_AOC_ERROR_INPUT, "%s", "Input path is too long");
+    }
+
+    input_name = path_buffer;
   }
 
   input_path = nexus_filesystem_path_create(input_name);
@@ -291,7 +322,7 @@ static NexusError *repl_execute(const AParsedCommand *command, void *user_data) 
     report_length = 0;
 
     if (!worker) {
-      error = solution->solve(input, length);
+      error = solution->solve(input, length, example);
     } else if (profile_worker) {
       if (iterations == 0) {
         iterations = 1;
@@ -305,7 +336,7 @@ static NexusError *repl_execute(const AParsedCommand *command, void *user_data) 
 #endif
 
       for (iteration = 0; iteration < iterations; ++iteration) {
-        error = solution->solve(input, length);
+        error = solution->solve(input, length, example);
 
         if (error->code != NEXUS_PROGRAM_ERROR_SUCCESS()->code) {
           break;
@@ -317,7 +348,7 @@ static NexusError *repl_execute(const AParsedCommand *command, void *user_data) 
       }
     } else {
       /* Warmup and calibration are separate from the retained sample batches. */
-      error = solution->solve(input, length);
+      error = solution->solve(input, length, example);
 
       if (iterations == 0 && error->code == NEXUS_PROGRAM_ERROR_SUCCESS()->code) {
         iterations = 1;
@@ -326,7 +357,7 @@ static NexusError *repl_execute(const AParsedCommand *command, void *user_data) 
           started = nexus_time_get_monotonic();
 
           for (iteration = 0; iteration < iterations; ++iteration) {
-            error = solution->solve(input, length);
+            error = solution->solve(input, length, example);
 
             if (error->code != NEXUS_PROGRAM_ERROR_SUCCESS()->code) {
               break;
@@ -356,7 +387,7 @@ static NexusError *repl_execute(const AParsedCommand *command, void *user_data) 
         started = nexus_time_get_monotonic();
 
         for (iteration = 0; iteration < iterations; ++iteration) {
-          error = solution->solve(input, length);
+          error = solution->solve(input, length, example);
 
           if (error->code != NEXUS_PROGRAM_ERROR_SUCCESS()->code) {
             break;
@@ -436,9 +467,9 @@ int main(int argc, char **argv) {
   const char        *help[]    = {"list: available year/day/language entries (C entries may be stubs)",
                                   "new YEAR DAY: create a C day without overwriting a solution",
                                   "fetch YEAR DAY: download and cache input if absent",
-                                  "run YEAR DAY [--lang=c|go] [--input=PATH]: C takes precedence; missing input is retrieved",
-                                  "bench YEAR DAY [--lang=c|go] [--input=PATH] [--iterations=N] [--samples=9]: timings; Go adds allocations per run",
-                                  "profile YEAR DAY [--lang=c|go] [--input=PATH] [--iterations=N] [--seconds=3]: hot lines, functions, allocations"};
+                                  "run YEAR DAY [--lang=c|go] [--example|--input=PATH]: --example selects inputs/YEAR/dayDD_example.txt",
+                                  "bench YEAR DAY [--lang=c|go] [--example|--input=PATH] [--iterations=N] [--samples=9]: timings; Go adds allocations per run",
+                                  "profile YEAR DAY [--lang=c|go] [--example|--input=PATH] [--iterations=N] [--seconds=3]: hot lines, functions, allocations"};
 
   if (argc > 1) {
     nexus_memory_bytes_clear(&command, sizeof(command));
@@ -469,13 +500,13 @@ int main(int argc, char **argv) {
           ++separator;
         }
 
-        if (*separator != '=') {
+        if (*separator != '=' && !nexus_strings_string_equals(argv[argument] + 2, "example")) {
           break;
         }
 
+        command.kwargs[command.kwargs_count].value = *separator == '=' ? separator + 1 : NULL;
         *separator                                 = '\0';
         command.kwargs[command.kwargs_count].key   = argv[argument] + 2;
-        command.kwargs[command.kwargs_count].value = separator + 1;
 
         for (index = 0; index < command.kwargs_count; ++index) {
           if (nexus_strings_string_equals(command.kwargs[index].key, command.kwargs[command.kwargs_count].key)) {

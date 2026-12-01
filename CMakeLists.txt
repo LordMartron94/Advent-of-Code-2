@@ -40,7 +40,8 @@ target_compile_definitions(aoc PRIVATE
 # Release keeps line information so `profile` can name hot source lines.
 set(aoc_line_information "$<$<AND:$<CONFIG:Release>,$<C_COMPILER_ID:GNU,Clang>>:-g>")
 target_compile_options(aoc PRIVATE "${aoc_line_information}")
-target_link_libraries(aoc PRIVATE MergeSource::Options Agora::Agora)
+target_link_libraries(aoc PRIVATE MergeSource::Options
+    Nexus::Nexus Echo::Echo Blaze::Blaze Agora::Agora)
 
 if(BUILD_TESTING)
     add_test(NAME aoc_runner_tests COMMAND "${Python3_EXECUTABLE}"
@@ -60,7 +61,8 @@ if(BUILD_TESTING)
         AOC_EXECUTABLE="$<TARGET_FILE:aoc_measure_test_runner>" AOC_BUILD_TYPE="${CMAKE_BUILD_TYPE}"
         AOC_REGISTRY_HEADER="a_test_registry.h")
     target_compile_options(aoc_measure_test_runner PRIVATE "${aoc_line_information}")
-    target_link_libraries(aoc_measure_test_runner PRIVATE MergeSource::Options Agora::Agora)
+    target_link_libraries(aoc_measure_test_runner PRIVATE MergeSource::Options
+        Nexus::Nexus Echo::Echo Blaze::Blaze Agora::Agora)
     add_test(NAME aoc_measure_tests COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_measure.py" "$<TARGET_FILE:aoc_measure_test_runner>" "$<TARGET_FILE:aoc>")
     set_tests_properties(aoc_measure_tests PROPERTIES TIMEOUT 180)

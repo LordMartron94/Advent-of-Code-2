@@ -26,8 +26,9 @@ def date_value(year, day):
     return int(year), int(day)
 
 
-def cache_path(year, day):
-    return ROOT / "inputs" / str(year) / f"day{day:02}.txt"
+def cache_path(year, day, *, example=False):
+    suffix = "_example" if example else ""
+    return ROOT / "inputs" / str(year) / f"day{day:02}{suffix}.txt"
 
 
 def legacy_path(year, day):

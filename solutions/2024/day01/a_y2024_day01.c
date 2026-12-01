@@ -21,7 +21,7 @@ static int32 aoc_uint32_compare(const void *left, const void *right, void *user_
   return 0;
 }
 
-NexusError *aoc_y2024_day01_solve(const char *input, uint_large length) {
+NexusError *aoc_y2024_day01_solve(const char *input, uint_large length, boolean example) {
   uint_large input_cursor;
 
   NexusDataList *left;  /* uint32 */
@@ -31,6 +31,8 @@ NexusError *aoc_y2024_day01_solve(const char *input, uint_large length) {
 
   uint64 part1;
   uint64 part2;
+
+  (void)example;
 
   runtime = aoc_runtime_create();
 

@@ -4,11 +4,13 @@
 
 extern AocSolverFn aoc_y2099_day25_solve;
 
-NexusError *aoc_y2099_day25_solve(const char *input, uint_large length) {
+NexusError *aoc_y2099_day25_solve(const char *input, uint_large length, boolean example) {
   uint64          *storage;
   volatile uint64 *value;
   uint64           result;
   uint32           iteration;
+
+  (void)example;
 
   /* Lets the tests exercise a failing solver without depending on an unfinished puzzle day. */
   if (length != 0 && input[0] == '!') {

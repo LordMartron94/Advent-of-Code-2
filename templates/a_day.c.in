@@ -4,9 +4,10 @@
 
 extern AocSolverFn aoc_y@YEAR@_day@DAY@_solve;
 
-NexusError *aoc_y@YEAR@_day@DAY@_solve(const char *input, uint_large length) {
+NexusError *aoc_y@YEAR@_day@DAY@_solve(const char *input, uint_large length, boolean example) {
   (void)input;
   (void)length;
+  (void)example;
 
   return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_AOC_ERROR_UNIMPLEMENTED,
                                     "%s", "@YEAR@ day @DAY@ is not implemented yet");

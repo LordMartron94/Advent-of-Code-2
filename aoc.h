@@ -18,11 +18,12 @@ Summary: solves both parts of one day and writes answers through Nexus stdio.
 Params:
   input   borrowed, NUL-terminated bytes, with the original whitespace preserved
   length  byte count excluding the appended NUL; may be zero
+  example TRUE when --example selected the input; FALSE otherwise
 Ownership: input expires on return; release any solver-owned scratch before returning.
 Errors: return Nexus success or an explicit error, including UNIMPLEMENTED for a stub.
 Thread-safety: invoked synchronously on the REPL thread; do not retain mutable state.
 */
-typedef NexusError *AocSolverFn(const char *input, uint_large length);
+typedef NexusError *AocSolverFn(const char *input, uint_large length, boolean example);
 
 #ifndef AOC_TIMING_COUNT_MAX
 #  define AOC_TIMING_COUNT_MAX 128

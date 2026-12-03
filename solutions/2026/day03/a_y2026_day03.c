@@ -110,6 +110,36 @@ NexusError *aoc_y2026_day03_solve(const char *input, uint_large length, boolean 
 
   aoc_runtime_timing_stop(&runtime);
 
+  aoc_runtime_timing_start(&runtime, "Part 2");
+
+  {
+    uint32 x;
+    uint32 y;
+    uint32 dx;
+    uint32 dy;
+
+    /* Treat each TRUE cell as the uppermost corner of a potential square. */
+    /* Construct perpendicular vectors (dx, dy) and (-dy, dx). */
+    /* Time complexity: O(n^4) for a square matrix. */
+    for (y = 0; y < matrix.rows; y++) {
+      for (x = 0; x < matrix.columns; x++) {
+        if (!matrix.elements[(y * matrix.row_stride) + x])
+          continue;
+
+        for (dx = 1; dx < matrix.columns - x && dx < matrix.rows - y; dx++) {
+          for (dy = 0; dy <= x && dy < matrix.rows - y - dx; dy++) {
+            if (matrix.elements[((y + dy) * matrix.row_stride) + x + dx] && matrix.elements[((y + dx) * matrix.row_stride) + x - dy] &&
+                matrix.elements[((y + dx + dy) * matrix.row_stride) + x + dx - dy]) {
+              part2++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  aoc_runtime_timing_stop(&runtime);
+
   aoc_runtime_result_report(&runtime, 1, 1, "%llu", part1);
   aoc_runtime_result_report(&runtime, 1, 2, "%llu", part2);
 

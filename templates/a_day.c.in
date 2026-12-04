@@ -5,10 +5,41 @@
 extern AocSolverFn aoc_y@YEAR@_day@DAY@_solve;
 
 NexusError *aoc_y@YEAR@_day@DAY@_solve(const char *input, uint_large length, boolean example) {
+  AocRuntime runtime;
+  uint64     part1;
+  uint64     part2;
+
+  runtime = aoc_runtime_create();
+  part1   = 0;
+  part2   = 0;
+
+  aoc_runtime_timing_start(&runtime, "Input Parsing");
+
+  /* TODO: parse the borrowed input; use example for example-specific rules. */
   (void)input;
   (void)length;
   (void)example;
 
-  return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_AOC_ERROR_UNIMPLEMENTED,
-                                    "%s", "@YEAR@ day @DAY@ is not implemented yet");
+  aoc_runtime_timing_stop(&runtime);
+
+  aoc_runtime_timing_start(&runtime, "Part 1");
+
+  /* TODO: compute part1 from the parsed input. */
+
+  aoc_runtime_timing_stop(&runtime);
+
+  aoc_runtime_timing_start(&runtime, "Part 2");
+
+  /* TODO: compute part2 from the parsed input. */
+
+  aoc_runtime_timing_stop(&runtime);
+
+  aoc_runtime_result_report(&runtime, 1, "%llu", (unsigned long long)part1);
+  aoc_runtime_result_report(&runtime, 2, "%llu", (unsigned long long)part2);
+
+  /* TODO: release solver-owned scratch before destroying the runtime. */
+  aoc_runtime_destroy(&runtime);
+
+  /* TODO: return NEXUS_PROGRAM_ERROR_SUCCESS() once both parts are implemented. */
+  return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_AOC_ERROR_UNIMPLEMENTED, "%s", "@YEAR@ day @DAY@ is not implemented yet");
 }

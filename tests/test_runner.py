@@ -145,6 +145,9 @@ class InputTests(unittest.TestCase):
             helper.new_day(2024, 25)
         source = self.root / "solutions/2024/day25/a_y2024_day25.c"
         self.assertIn("aoc_y2024_day25_solve", source.read_text())
+        self.assertIn("aoc_runtime_create()", source.read_text())
+        self.assertNotIn("@YEAR@", source.read_text())
+        self.assertNotIn("@DAY@", source.read_text())
         with self.assertRaises(FileExistsError):
             helper.new_day(2024, 25)
 
@@ -168,6 +171,25 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         for entry in ["2024 01 c", "2026 01 c", "2025 01 go", "2025 12 go"]:
             self.assertIn(entry, result.stdout)
+
+    @unittest.skipUnless(FIXTURE, "pass the fixture runner path to test the starting template")
+    def test_starting_template_reports_automatic_day_and_cleans_up(self):
+        with tempfile.TemporaryDirectory(prefix="aoc-template-") as temporary:
+            source = Path(temporary) / "input.txt"
+            source.write_text("example input\n")
+            command = f'run 2099 8 --input="{source}"'
+            result = self.invoke(text=f'{command}\n{command}\nlist\nquit\n', binary=FIXTURE)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for part in (1, 2):
+                self.assertEqual(result.stdout.count(f"Day 08 | Part {part} | Result: 0"), 2)
+            for label in ("Input Parsing", "Part 1", "Part 2", "Total execution"):
+                self.assertIn(label, result.stdout)
+            self.assertEqual(result.stderr.count("2099 day 08 is not implemented yet"), 2)
+            self.assertIn("2099 25 c", result.stdout)
+
+            result = self.invoke("run", "2099", "8", f"--input={source}", binary=FIXTURE)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("2099 day 08 is not implemented yet", result.stderr)
 
     @unittest.skipUnless(FIXTURE, "pass the fixture runner path to test native dispatch")
     def test_native_failure_and_quoted_path(self):

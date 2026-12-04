@@ -419,8 +419,8 @@ NexusError *aoc_y2026_day04_solve(const char *input, uint_large length, boolean 
 
   aoc_runtime_timing_stop(&runtime);
 
-  aoc_runtime_result_report(&runtime, 1, 1, "%llu", part1);
-  aoc_runtime_result_report(&runtime, 1, 2, "%llu", part2);
+  aoc_runtime_result_report(&runtime, 1, "%llu", part1);
+  aoc_runtime_result_report(&runtime, 2, "%llu", part2);
 
   aoc_runtime_destroy(&runtime);
 

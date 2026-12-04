@@ -43,6 +43,8 @@ typedef struct AocRuntime {
   EchoSystem  *log_system;
   EchoContext *log_context;
 
+  uint32 day;
+
   NexusTime runtime_start;
   NexusTime timing_start;
   boolean   timing_active;
@@ -108,7 +110,13 @@ static void aoc_runtime_memory_report(AocRuntime *runtime) {
   aoc_runtime_fatal_if_not_successful(error);
 }
 
-static NEXUS_MAYBE_UNUSED AocRuntime aoc_runtime_create(void) {
+/*
+Summary: creates a solver runtime with the day supplied by CMake's source metadata.
+Description: use aoc_runtime_create() from a registered solution translation unit.
+Ownership: caller destroys the returned runtime with aoc_runtime_destroy.
+Errors: a day outside 1..25 is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED AocRuntime _aoc_runtime_create(uint32 day) {
   AocRuntime runtime;
 
   EchoRuntimeConfiguration  configuration;
@@ -116,6 +124,10 @@ static NEXUS_MAYBE_UNUSED AocRuntime aoc_runtime_create(void) {
   EchoSink                 *sink;
 
   NexusError *error;
+
+  NEXUS_PROGRAM_PRECONDITION(day >= 1 && day <= 25, "Invalid day");
+
+  runtime.day = day;
 
   runtime.memory_checkpoint = nexus_memory_checkpoint_create();
 
@@ -165,6 +177,8 @@ static NEXUS_MAYBE_UNUSED AocRuntime aoc_runtime_create(void) {
   return runtime;
 }
 
+#define aoc_runtime_create() _aoc_runtime_create(AOC_DAY)
+
 static NEXUS_MAYBE_UNUSED void aoc_runtime_destroy(AocRuntime *runtime) {
   NexusError *error;
 
@@ -195,13 +209,19 @@ static NEXUS_MAYBE_UNUSED void aoc_runtime_destroy(AocRuntime *runtime) {
   runtime->memory_checkpoint = NULL;
 }
 
-static NEXUS_MAYBE_UNUSED void aoc_runtime_result_report(AocRuntime *runtime, uint32 day, uint32 part, const char *format, ...) {
+/*
+Summary: reports a part's answer using the runtime's automatically assigned day.
+Ownership: runtime and format are borrowed for this call.
+Errors: NULL runtime or format, an invalid runtime day or part, and a result
+  exceeding the formatting buffer are programmer errors (asserts).
+*/
+static NEXUS_MAYBE_UNUSED void aoc_runtime_result_report(AocRuntime *runtime, uint32 part, const char *format, ...) {
   char                    buffer[ECHO_MESSAGE_LENGTH_MAX / 2];
   va_list                 arguments;
   NexusStringFormatResult result;
 
   NEXUS_PROGRAM_PRECONDITION(runtime != NULL, "Runtime must not be NULL");
-  NEXUS_PROGRAM_PRECONDITION(day >= 1 && day <= 25, "Invalid day");
+  NEXUS_PROGRAM_PRECONDITION(runtime->day >= 1 && runtime->day <= 25, "Invalid day");
   NEXUS_PROGRAM_PRECONDITION(part == 1 || part == 2, "Invalid part");
   NEXUS_PROGRAM_PRECONDITION(format != NULL, "Format must not be NULL");
 
@@ -211,7 +231,7 @@ static NEXUS_MAYBE_UNUSED void aoc_runtime_result_report(AocRuntime *runtime, ui
 
   NEXUS_PROGRAM_PRECONDITION(!result.truncated, "Result exceeds buffer capacity");
 
-  (void)echo_notice(runtime->log_context, "Day %02u | Part %u | Result: %s", day, part, buffer);
+  (void)echo_notice(runtime->log_context, "Day %02u | Part %u | Result: %s", runtime->day, part, buffer);
 }
 
 static NEXUS_MAYBE_UNUSED void aoc_runtime_timing_start(AocRuntime *runtime, const char *label) {

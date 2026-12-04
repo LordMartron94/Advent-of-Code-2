@@ -23,6 +23,7 @@ foreach(source IN LISTS aoc_day_sources)
     if(year LESS 2015 OR day_number LESS 1 OR day_number GREATER 25)
         message(FATAL_ERROR "Invalid AoC year/day: ${relative}")
     endif()
+    set_property(SOURCE "${source}" APPEND PROPERTY COMPILE_DEFINITIONS "AOC_DAY=${day_number}")
     string(APPEND aoc_declarations "extern AocSolverFn aoc_y${year}_day${day}_solve;\n")
     string(APPEND aoc_entries "  {${year}, ${day_number}, aoc_y${year}_day${day}_solve},\n")
 endforeach()
@@ -50,10 +51,18 @@ if(BUILD_TESTING)
     set_tests_properties(aoc_runner_tests PROPERTIES TIMEOUT 90)
 
     # A synthetic workload exercises dispatch and measurements without implementing a puzzle.
-    set(aoc_declarations "extern AocSolverFn aoc_y2099_day25_solve;\n")
-    set(aoc_entries "  {2099, 25, aoc_y2099_day25_solve},\n")
+    # Compile the actual starting template as well, including a zero-padded day.
+    set(YEAR "2099")
+    set(DAY "08")
+    configure_file(templates/a_day.c.in generated/a_y2099_day08.c @ONLY)
+    set_property(SOURCE "${CMAKE_CURRENT_BINARY_DIR}/generated/a_y2099_day08.c"
+        APPEND PROPERTY COMPILE_DEFINITIONS AOC_DAY=8)
+    set_property(SOURCE tests/fixtures/a_y2099_day25.c APPEND PROPERTY COMPILE_DEFINITIONS AOC_DAY=25)
+    set(aoc_declarations "extern AocSolverFn aoc_y2099_day25_solve;\nextern AocSolverFn aoc_y2099_day08_solve;\n")
+    set(aoc_entries "  {2099, 25, aoc_y2099_day25_solve},\n  {2099, 8, aoc_y2099_day08_solve},\n")
     configure_file(src/a_registry.h.in generated/a_test_registry.h @ONLY)
-    add_executable(aoc_measure_test_runner src/a_repl.c tests/fixtures/a_y2099_day25.c)
+    add_executable(aoc_measure_test_runner src/a_repl.c tests/fixtures/a_y2099_day25.c
+        "${CMAKE_CURRENT_BINARY_DIR}/generated/a_y2099_day08.c")
     target_include_directories(aoc_measure_test_runner PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
         "${CMAKE_CURRENT_BINARY_DIR}/generated")
     target_compile_definitions(aoc_measure_test_runner PRIVATE

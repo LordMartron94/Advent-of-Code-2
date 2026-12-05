@@ -203,95 +203,108 @@ NexusError *aoc_y2026_day05_solve(const char *input, uint_large length, boolean 
 
   aoc_runtime_timing_stop(&runtime);
 
-  aoc_runtime_timing_start(&runtime, "Part 1");
+  aoc_runtime_timing_start(&runtime, "Part 1 & 2");
 
   {
-    NexusDataHashMapConfig map_config;
-    NexusDataHashMap      *map;
-    NexusDataList         *reachable;
-    NexusError            *error;
+    uint8 part;
 
-    uint_large instruction_amount;
-    uint_large frontier_start;
-    uint_large frontier_end;
-    uint_large depth;
-    uint64     initial_value;
+    for (part = 1; part <= 2; part++) {
+      NexusDataHashMapConfig map_config;
+      NexusDataHashMap      *map;
+      NexusDataList         *reachable;
+      NexusError            *error;
 
-    nexus_data_hashmap_config_initialize(&map_config, NEXUS_SIZEOF(uint64), NEXUS_SIZEOF(boolean));
+      uint_large instruction_amount;
+      uint_large frontier_start;
+      uint_large frontier_end;
+      uint_large depth;
 
-    map_config.initial_capacity = 1024;
+      uint64  initial_value;
+      uint64 *result;
 
-    error = nexus_data_hashmap_create(&map_config, &map);
+      nexus_data_hashmap_config_initialize(&map_config, NEXUS_SIZEOF(uint64), NEXUS_SIZEOF(boolean));
 
-    if (error->code != NEXUS_PROGRAM_ERROR_SUCCESS()->code) {
-      nexus_data_list_destroy(instructions);
-      aoc_runtime_timing_stop(&runtime);
-      aoc_runtime_destroy(&runtime);
+      map_config.initial_capacity = 1024;
 
-      return error;
-    }
+      error = nexus_data_hashmap_create(&map_config, &map);
 
-    reachable = nexus_data_list_create(NEXUS_SIZEOF(uint64), 1024);
+      if (error->code != NEXUS_PROGRAM_ERROR_SUCCESS()->code) {
+        nexus_data_list_destroy(instructions);
+        aoc_runtime_timing_stop(&runtime);
+        aoc_runtime_destroy(&runtime);
 
-    initial_value      = 0;
-    instruction_amount = nexus_data_list_length_get(instructions);
-    frontier_start     = 0;
-    frontier_end       = 1;
+        return error;
+      }
 
-    *(boolean *)nexus_data_hashmap_insert(map, &initial_value, NULL) = TRUE;
+      reachable = nexus_data_list_create(NEXUS_SIZEOF(uint64), 1024);
 
-    nexus_data_list_append(reachable, &initial_value);
+      initial_value      = 0;
+      instruction_amount = nexus_data_list_length_get(instructions);
+      frontier_start     = 0;
+      frontier_end       = 1;
+      depth              = 0;
 
-    for (depth = 0; depth < 3; depth++) {
-      uint_large i;
+      result = (part == 1) ? &part1 : &part2;
 
-      for (i = frontier_start; i < frontier_end; i++) {
-        uint64     current_value;
-        uint_large j;
+      *(boolean *)nexus_data_hashmap_insert(map, &initial_value, NULL) = TRUE;
 
-        current_value = *(const uint64 *)nexus_data_list_at_const(reachable, i);
+      nexus_data_list_append(reachable, &initial_value);
 
-        for (j = 0; j < instruction_amount; j++) {
-          const AocInstruction *current_instruction;
-          uint64                new_value;
-          boolean               inserted;
-          boolean              *entry;
+      for (;;) {
+        uint_large i;
 
-          current_instruction = (const AocInstruction *)nexus_data_list_at_const(instructions, j);
+        if (frontier_start == frontier_end) {
+          break;
+        }
 
-          new_value = aoc_y2026_day05_operation_apply(input, current_value, *current_instruction);
+        if (part == 1 && depth >= 3) {
+          break;
+        }
 
-          entry = (boolean *)nexus_data_hashmap_insert(map, &new_value, &inserted);
+        for (i = frontier_start; i < frontier_end; i++) {
+          uint64     current_value;
+          uint_large j;
 
-          if (inserted) {
-            *entry = TRUE;
+          current_value = *(const uint64 *)nexus_data_list_at_const(reachable, i);
 
-            NEXUS_PROGRAM_ASSERT_ALWAYS(part1 <= UINT64_MAX_VAL - new_value, "Result overflow");
+          for (j = 0; j < instruction_amount; j++) {
+            const AocInstruction *current_instruction;
+            uint64                new_value;
+            boolean               inserted;
+            boolean              *entry;
 
-            part1 += new_value;
+            current_instruction = (const AocInstruction *)nexus_data_list_at_const(instructions, j);
 
-            nexus_data_list_append(reachable, &new_value);
+            new_value = aoc_y2026_day05_operation_apply(input, current_value, *current_instruction);
+
+            if (part == 2 && new_value > 9999) {
+              continue;
+            }
+
+            entry = (boolean *)nexus_data_hashmap_insert(map, &new_value, &inserted);
+
+            if (inserted) {
+              *entry = TRUE;
+
+              NEXUS_PROGRAM_ASSERT_ALWAYS(*result <= UINT64_MAX_VAL - new_value, "Result overflow");
+
+              *result += new_value;
+
+              nexus_data_list_append(reachable, &new_value);
+            }
           }
         }
+
+        frontier_start = frontier_end;
+        frontier_end   = nexus_data_list_length_get(reachable);
+
+        depth++;
       }
 
-      frontier_start = frontier_end;
-      frontier_end   = nexus_data_list_length_get(reachable);
-
-      if (frontier_start == frontier_end) {
-        break;
-      }
+      nexus_data_hashmap_destroy(map);
+      nexus_data_list_destroy(reachable);
     }
-
-    nexus_data_hashmap_destroy(map);
-    nexus_data_list_destroy(reachable);
   }
-
-  aoc_runtime_timing_stop(&runtime);
-
-  aoc_runtime_timing_start(&runtime, "Part 2");
-
-  /* TODO: compute part2 from the collected instructions. */
 
   aoc_runtime_timing_stop(&runtime);
 
